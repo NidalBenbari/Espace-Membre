@@ -1,0 +1,44 @@
+services: # All containers that make up this app
+  web: # PHP/Apache app service (hostname "web" on Docker network)
+    build: . # Build image from the Dockerfile in current folder (.)
+    ports:
+      - "8080:80" # Open http://localhost:8080 -> container Apache port 80
+    volumes:
+      - .:/var/www/html:z # SOURCE CODE: live-mount local folder into Apache web root (:z for SELinux)
+    environment: # Env vars read by your PHP code to connect to DB
+      DB_HOST: ${DB_HOST} # COMMUNICATION: "db" resolves to the mysql service container
+      DB_USER: ${DB_USER} # App database username
+      DB_PASS: ${DB_PASS} # App database password
+      DB_NAME: ${DB_NAME} # Target database name
+    depends_on: # Startup ordering
+      db:
+        condition: service_healthy # Wait until MySQL passes its healthcheck before starting web
+
+  db: # MySQL database service (hostname "db" on Docker network)
+    image: mysql:8.0 # Official MySQL 8.0 image
+    environment: # Initial DB setup (only runs on a fresh volume)
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD} # Admin root password
+      MYSQL_DATABASE: ${DB_NAME} # Create database on first boot
+      MYSQL_USER: ${DB_USER}  # Create app user on first boot
+      MYSQL_PASSWORD: ${DB_PASS} # Password for app user
+    volumes:
+      - db_data:/var/lib/mysql # SAVED DATA: persist tables/rows across restarts & rebuilds
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:z
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:z
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"] # Check DB responds
+      interval: 5s # Poll every 5 seconds
+      timeout: 5s # Fail check if slower than 5 seconds
+      retries: 20 # Mark unhealthy after 20 failed checks
+
+  phpmyadmin: # Browser UI for inspecting/editing MySQL
+    image: phpmyadmin:5 # Official phpMyAdmin 5 image
+    ports:
+      - "8081:80" # Open http://localhost:8081 -> phpMyAdmin UI
+    environment:
+      PMA_HOST: ${DB_HOST} # COMMUNICATION: point phpMyAdmin at the "db" container
+    depends_on:
+      - db # Start after db container is created (not necessarily healthy)
+
+volumes: # Top-level named volumes managed by Docker
+  db_data: # Persistent storage bucket for MySQL data files
