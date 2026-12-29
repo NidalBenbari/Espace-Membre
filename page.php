@@ -1,13 +1,32 @@
 <?php
-                    require_once 'pdo.php';
-                    session_start();
-                    ?>
-                    <?php
-                    if($_POST['']){
-                        
-                    }
-                    ?>
-            
+require_once 'pdo.php';
+session_start();
+
+if (isset($_POST['modify'])) {
+
+    $id = $_SESSION['user_id'];
+    $email = $_POST['email'];
+    $nom = $_POST['nom'];
+    $prenom = $_POST['prenom'];
+
+    $update = $pdo->prepare("UPDATE users SET email = ?, nom = ?, prenom = ? WHERE id = ?");
+
+    $update->execute([$email, $nom, $prenom, $id]);
+}
+if (isset($_POST['delete'])) {
+
+    $id = $_SESSION['user_id'];
+
+    $delete = $pdo->prepare("DELETE FROM users WHERE id = ?");
+
+    $delete->execute([$id]);
+
+    session_destroy();
+
+    header("Location: index.php");
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -342,15 +361,15 @@ echo "
                 </div>
 
                 <div class="buttons">
-
-                    <button type="button" class="modify">
-                        Modifier mon profil
+                   <button name="modify" type="submit" class="modify">
+                    Modifier mon profil
                     </button>
-
-                    <button type="button" class="delete">
-                        Supprimer mon compte
-                    </button>
-
+                   </from>
+                   <from>
+                    <button name="delete" type="submit" class="delete"
+        onclick="return confirm('Voulez-vous supprimer votre compte ?')">
+        Supprimer mon compte
+    </button>  
                 </div>
 
             </form>

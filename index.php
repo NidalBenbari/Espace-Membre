@@ -292,7 +292,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
       <div class="register-text">
         Vous n'avez pas encore de compte ?<br>
-        <a href="#">S'inscrire</a>
+        <a href="register.php">S'inscrire</a>
       </div>
     </div>
 
