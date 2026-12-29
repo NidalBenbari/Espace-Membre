@@ -286,7 +286,7 @@ if (isset($_POST['delete'])) {
             <a href="#">Historique</a>
             <a href="#">Paramètres</a>
 
-            <a href="login.php" class="logout">
+            <a href="logout.php" class="logout">
                 Déconnexion
             </a>
 
@@ -300,17 +300,20 @@ if (isset($_POST['delete'])) {
             </div>
 
             <div class="profile">
-                <div class="avatar">JA</div>
+                <div class="avatar">PF</div>
 
                 <div>
                  <?php
 $id = $_SESSION['user_id'];
 
-$stmt = $pdo->prepare("SELECT users.*, formation.nom AS nom_formation
+$stmt = $pdo->prepare("SELECT users.*, formation.nom AS nom_formation , connexion.date_creation AS ladate 
 FROM users
 INNER JOIN formation
 ON users.id_formation = formation.id
+INNER JOIN connexion
+ON users.id = connexion.id_member
 WHERE users.id = ?");
+
 
 $stmt->execute([$id]);
 
@@ -320,7 +323,7 @@ $nom = htmlspecialchars($name['nom']);
 $pr = htmlspecialchars($name['prenom']);
 $email = htmlspecialchars($name['email']);
 $formation = htmlspecialchars($name['nom_formation']);
-
+$date = htmlspecialchars($name['ladate']);
 echo "<h2>$nom $pr</h2>";
 echo "<p>$formation</p>";
 
@@ -350,16 +353,14 @@ echo "
                             <option value='4'>Cybersécurité</option>
                         </select>
                     </div>  
+                    <div class='connection'>
+                    <span class='online'>●</span>
+                    connexion : $date
+                </div>
 ";
 ?>
 
                 </div>
-
-                <div class="connection">
-                    <span class="online">●</span>
-                    Dernière connexion : 28/12/2026 à 14:45
-                </div>
-
                 <div class="buttons">
                    <button name="modify" type="submit" class="modify">
                     Modifier mon profil
@@ -369,7 +370,7 @@ echo "
                     <button name="delete" type="submit" class="delete"
         onclick="return confirm('Voulez-vous supprimer votre compte ?')">
         Supprimer mon compte
-    </button>  
+    </button>       
                 </div>
 
             </form>

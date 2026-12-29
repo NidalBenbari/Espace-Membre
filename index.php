@@ -8,15 +8,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $pw = $_POST['password'];
 
     $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? AND password = ?");
-
     $stmt->execute([$email, $pw]);
 
     $user = $stmt->fetch();
-
     if ($user) {
 
         $_SESSION['user_id'] = $user['id'];
-
+        $id = $_SESSION['user_id'];
+        $time = $pdo->query("INSERT INTO connexion(id_member, date_creation) VALUES($id, NOW())");
         header("Location: page.php");
         exit;
 
