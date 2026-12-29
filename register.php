@@ -1,40 +1,65 @@
 <?php
-include_once 'config/db.php';
+require_once 'pdo.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
     $last_name = trim($_POST['last_name'] ?? '');
     $first_name = trim($_POST['first_name'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
-
     $formation_id = (int) ($_POST['course_id'] ?? 0);
 
-    
-    if (empty($last_name) || empty($first_name) || empty($email) || empty($password) || empty($formation_id)) {
-        echo 'Nidal allah y3ammarha dar';
-    }   else if (!filter_var($email, FILTER_VALIDATE_EMAIL))    {
-        echo 'Email invalidd waa nidal';
-    } else if (strlen($password) < 8) {
-        echo 'Password fayt 8 waa nidal';
-    }
-    
-    else {
-        $user1 = $conn->query("SELECT * FROM users WHERE email = '$email'");
-    if ($user1->num_rows === 0) {
-        $pass = password_hash($password, PASSWORD_DEFAULT);
-        $user = $conn->query("INSERT INTO users(nom, prenom, email, password, id_formation) VALUES ('$last_name', '$first_name', '$email', '$pass', $formation_id)");
-        header('Location: index.php'); exit;
-        }   
-    else {
-        echo 'Kayn';
-    }
-        
-    }
-    }
+    if (empty($last_name) || empty($first_name) ||
+        empty($email) || empty($password) ||
+        $formation_id <= 0) {
 
+        echo '3mr les khanat kamlin';
 
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
-?>
+        echo 'Email invalid';
+
+    } elseif (strlen($password) < 8) {
+
+        echo 'Password khaso 8 caractères minimum';
+
+    } else {
+
+        $user1 = $pdo->prepare(
+            "SELECT * FROM users WHERE email = ?"
+        );
+
+        $user1->execute([$email]);
+
+        if (!$user1->fetch()) {
+
+            $pass = password_hash($password, PASSWORD_DEFAULT);
+
+            $user = $pdo->prepare(
+                "INSERT INTO users
+                (nom, prenom, email, password, id_formation)
+                VALUES (?, ?, ?, ?, ?)"
+            );
+
+            $user->execute([
+                $last_name,
+                $first_name,
+                $email,
+                $pass,
+                $formation_id
+            ]);
+
+            header('Location: index.php');
+            exit;
+
+        } else {
+
+            echo 'Dija kayn';
+
+        }
+    }
+}
+?>      
 <!DOCTYPE html>
 <html lang="en">
 <head>
